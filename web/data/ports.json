@@ -160,6 +160,25 @@
       "github_stars_checked": "2026-11-27"
     },
     {
+      "id": "nlciv",
+      "name": "Netherlands (nlciv)",
+      "emblem": "🇳🇱",
+      "status": "live",
+      "scope": "country",
+      "region": "Europe",
+      "countries": ["NL"],
+      "center": [6.57, 53.22],
+      "languages": ["en", "nl"],
+      "license": "MIT",
+      "repo": "chipsforest/nlciv",
+      "author": "chipsforest",
+      "url": "https://nlciv.com/",
+      "embed": true,
+      "description": "The Netherlands' 12 provinces and 342 municipalities on 3 km hexes, in English and Dutch: 56 cities with yields from CBS jobs and value added, 2,447 villages, 24 lenses from CBS, RIVM, KNMI and Kadaster data, and the power plants, wind farms, solar parks and gas fields.",
+      "github_stars": 3,
+      "github_stars_checked": "2026-12-10"
+    },
+    {
       "id": "franceciv-astruc",
       "name": "FranceCiv",
       "emblem": "🇫🇷",
