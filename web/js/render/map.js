@@ -17,6 +17,7 @@ import { drawTerrainGlyphs, GLYPHS_MIN_RPX } from "./art/terrain.js";
 import { drawCityTile, cityTileVisible, cityIsDot, metroSpill } from "./art/city.js";
 import { drawWater, drawRivers } from "./art/water.js";
 import { lodFor } from "./art/lod.js";
+import { mapText } from "../app/map-text.js";
 
 export const OCEAN_BG = OCEAN_DEEP_CSS;
 export { cityIsDot } from "./art/city.js";
@@ -225,6 +226,7 @@ export function drawStatic(ctx, vp, w, opts) {
   ctx.clip();
   drawRivers(ctx, w, { s, Rpx, lod, lens: !!opts.lens });
   drawBorders(ctx, vp, w, s, Rpx, !!opts.lens);
+  drawMapLines(ctx, w, s, Rpx);
   ctx.restore();
 
   // 6. City tiles.
@@ -246,7 +248,10 @@ export function drawStatic(ctx, vp, w, opts) {
   lap("resources");
   upTo(Z.LABELS);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (opts.labels !== false) drawStateLabels(ctx, vp, w, Rpx);
+  if (opts.labels !== false) {
+    drawMapLineNames(ctx, vp, w, Rpx);
+    drawStateLabels(ctx, vp, w, Rpx);
+  }
   lap("labels");
   upTo(Infinity);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -441,6 +446,57 @@ function drawBorders(ctx, vp, w, s, Rpx, lens) {
   strokeField("nation", "rgba(255,232,160,.85)", Math.max(1.2, Math.min(3, Rpx * 0.12)) / s);
 }
 
+
+// --- lines an edition marks on its map (world.json `lines`: an armistice line, say), dashed ---------------------------
+function drawMapLines(ctx, w, s, Rpx) {
+  if (!w.raw?.lines?.length) return;
+  const path = new Path2D();
+  for (const { pts } of w.raw.lines) {
+    path.moveTo(pts[0], pts[1]);
+    for (let k = 2; k < pts.length; k += 2) path.lineTo(pts[k], pts[k + 1]);
+  }
+  const px = Math.max(1.4, Math.min(3.2, Rpx * 0.12));
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "butt";
+  ctx.strokeStyle = "rgba(12,24,14,.6)"; // a dark casing, so the dashes read on any terrain or lens
+  ctx.lineWidth = (px + 1.6) / s;
+  ctx.stroke(path);
+  ctx.strokeStyle = "#7fe08a";
+  ctx.lineWidth = px / s;
+  ctx.setLineDash([(px * 3.2) / s, (px * 2) / s]);
+  ctx.stroke(path);
+  ctx.restore();
+}
+
+const LINE_NAME_MIN_RPX = 9;
+const LINE_NAME_EVERY_PX = 700;
+
+/** The name beside each long line, repeated so that a close view still shows it (screen space). */
+function drawMapLineNames(ctx, vp, w, Rpx) {
+  if (!w.raw?.lines?.length || Rpx < LINE_NAME_MIN_RPX) return;
+  ctx.save();
+  ctx.font = `italic 12px ${LABEL_FONT}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(12,24,14,.75)";
+  ctx.fillStyle = "#c9f5cd";
+  for (const { name: raw, pts } of w.raw.lines) {
+    const name = mapText(raw);
+    let since = LINE_NAME_EVERY_PX / 2;
+    for (let k = 2; k < pts.length; k += 2) {
+      since += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]) * vp.s;
+      if (since < LINE_NAME_EVERY_PX) continue;
+      since = 0;
+      const x = (pts[k] - vp.x0) * vp.s + 8, y = (pts[k + 1] - vp.y0) * vp.s;
+      ctx.strokeText(name, x, y);
+      ctx.fillText(name, x, y);
+    }
+  }
+  ctx.restore();
+}
 
 export function hexPath(ctx, grid, i, f = 1) {
   const x = grid.cx(i), y = grid.cy(i);
@@ -741,10 +797,12 @@ function drawStateLabels(ctx, vp, w, Rpx) {
       ctx.fillText(lbl.text, gap / 2, 0);
       ctx.letterSpacing = "0px";
     } else {
-      const widths = [...lbl.text].map((ch) => ctx.measureText(ch).width);
+      // Set from the left, letter by letter; Hebrew and Arabic end there.
+      const chars = /[\u0590-\u08ff]/.test(lbl.text) ? [...lbl.text].reverse() : [...lbl.text];
+      const widths = chars.map((ch) => ctx.measureText(ch).width);
       let x = -(widths.reduce((p, q) => p + q, 0) + gap * (widths.length - 1)) / 2;
       ctx.textAlign = "left";
-      [...lbl.text].forEach((ch, k) => {
+      chars.forEach((ch, k) => {
         ctx.strokeText(ch, x, 0);
         ctx.fillText(ch, x, 0);
         x += widths[k] + gap;

@@ -10,6 +10,7 @@
 import { drawStatic } from "../render/map.js";
 import { LABEL_FONT } from "../world.js";
 import { chartFog } from "./fog.js";
+import { mapText } from "../app/map-text.js";
 
 const SEA = "#0a2036";
 const SEA_MID = "#0d2740";
@@ -287,6 +288,9 @@ export function createPainter(scene) {
     return cache;
   }
 
+  /** The fog of the page's own chart, whose near lands the other charts' yield to. */
+  const homeFog = scene.home?.near.length ? fogs.get(scene.home) : null;
+
   // --- Pre-rendered World Base Layer (all 239 countries + hex texture + borders + blended near outlines) -----------
   let worldBase = null;
   const worldBaseK = WORLD_BASE_W / scene.plane.width;
@@ -394,7 +398,8 @@ export function createPainter(scene) {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(landCv, 0, 0);
 
-    // 3. Draw each chart's near outlines in the exact same styled palette + hex texture, cut by fog.near.
+    // 3. Draw each chart's near outlines in the exact same styled palette + hex texture, cut by fog.near. Two charts
+    // place the same land a little apart, so the others' outlines yield to those of the page's own chart.
     for (const chart of scene.charts) {
       if (!chart.near.length) continue;
       const fog = fogs.get(chart);
@@ -428,6 +433,10 @@ export function createPainter(scene) {
       lg.imageSmoothingEnabled = true;
       lg.imageSmoothingQuality = "high";
       lg.drawImage(fog.near, fog.x * k, fog.y * k, fog.w * k, fog.h * k);
+      if (chart !== scene.home && homeFog) {
+        lg.globalCompositeOperation = "destination-out";
+        lg.drawImage(homeFog.near, homeFog.x * k, homeFog.y * k, homeFog.w * k, homeFog.h * k);
+      }
       lg.globalCompositeOperation = "source-over";
       g.drawImage(landCv, 0, 0);
     }
@@ -463,6 +472,23 @@ export function createPainter(scene) {
     let pat = vectorHexPats.get(pxR);
     if (!pat) vectorHexPats.set(pxR, (pat = makeHexPattern(ctx, pxR)));
     return pat;
+  }
+
+  /** Takes a chart's near lands' zone out of the layer `sx`, as strongly as its fog shows them. */
+  function punchNear(sx, vp, fog) {
+    const k = vp.dpr * vp.s;
+    const texel = fog.w / fog.near.width;
+    const tx0 = Math.max(0, Math.floor((vp.x0 - fog.x) / texel) - 1), ty0 = Math.max(0, Math.floor((vp.y0 - fog.y) / texel) - 1);
+    const tx1 = Math.min(fog.near.width, Math.ceil((vp.x1 - fog.x) / texel) + 1), ty1 = Math.min(fog.near.height, Math.ceil((vp.y1 - fog.y) / texel) + 1);
+    if (tx1 <= tx0 || ty1 <= ty0) return;
+    const X0 = (fog.x + tx0 * texel - vp.x0) * k, Y0 = (fog.y + ty0 * texel - vp.y0) * k;
+    const X1 = (fog.x + tx1 * texel - vp.x0) * k, Y1 = (fog.y + ty1 * texel - vp.y0) * k;
+    pixels(sx);
+    sx.globalCompositeOperation = "destination-out";
+    sx.imageSmoothingEnabled = true;
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(fog.near, tx0, ty0, tx1 - tx0, ty1 - ty0, X0, Y0, X1 - X0, Y1 - Y0);
+    sx.globalCompositeOperation = "source-over";
   }
 
   function paintWorldVector(ctx, vp, scratch, sx) {
@@ -517,28 +543,14 @@ export function createPainter(scene) {
         sx.globalCompositeOperation = "source-over";
         sx.clearRect(0, 0, scratch.width, scratch.height);
         drawCountries(sx);
-        pixels(sx);
-        sx.globalCompositeOperation = "destination-out";
-        sx.imageSmoothingEnabled = true;
-        sx.imageSmoothingQuality = "high";
-        const k = vp.dpr * vp.s;
-        for (const { fog } of overlappingFogs) {
-          const texel = fog.w / fog.near.width;
-          const tx0 = Math.max(0, Math.floor((vp.x0 - fog.x) / texel) - 1), ty0 = Math.max(0, Math.floor((vp.y0 - fog.y) / texel) - 1);
-          const tx1 = Math.min(fog.near.width, Math.ceil((vp.x1 - fog.x) / texel) + 1), ty1 = Math.min(fog.near.height, Math.ceil((vp.y1 - fog.y) / texel) + 1);
-          if (tx1 <= tx0 || ty1 <= ty0) continue;
-          const X0 = (fog.x + tx0 * texel - vp.x0) * k, Y0 = (fog.y + ty0 * texel - vp.y0) * k;
-          const X1 = (fog.x + tx1 * texel - vp.x0) * k, Y1 = (fog.y + ty1 * texel - vp.y0) * k;
-          sx.drawImage(fog.near, tx0, ty0, tx1 - tx0, ty1 - ty0, X0, Y0, X1 - X0, Y1 - Y0);
-        }
-        sx.globalCompositeOperation = "source-over";
+        for (const { fog } of overlappingFogs) punchNear(sx, vp, fog);
         pixels(ctx);
         ctx.drawImage(scratch, 0, 0);
       } else {
         drawCountries(ctx);
       }
     }
-    // Paint any overlapping chart.near outlines cut by fog.near.
+    // Paint any overlapping chart.near outlines cut by fog.near, the others' yielding to the page's own chart's.
     for (const { chart, fog } of overlappingFogs) {
       const nc = nearCacheOf(chart);
       let any = false;
@@ -575,6 +587,7 @@ export function createPainter(scene) {
         sx.stroke(item.path);
       }
       cut(sx, vp, fog, fog.near);
+      if (chart !== scene.home && homeFog) punchNear(sx, vp, homeFog);
       pixels(ctx);
       ctx.drawImage(scratch, 0, 0);
     }
@@ -747,7 +760,7 @@ export function createPainter(scene) {
       if (scene.charts.some((ch) => fogs.get(ch).strength(c.cx, c.cy, "hex") > 0.5)) continue;
 
       const px = Math.max(9.5, Math.min(13.5, 8.2 + Math.log2(Math.max(1, span / 18)) * 1.55));
-      const text = c.short;
+      const text = mapText(c.short);
       const font = `600 ${px.toFixed(1)}px ${LABEL_FONT}`;
       const w = measureLabel(ctx, font, text, 0);
       const padX = 6, padY = 4;
@@ -850,6 +863,7 @@ export function createPainter(scene) {
         if (!paintNearFallback(sx, vp, chart)) continue;
         lap("near");
         cut(sx, vp, fog, fog.near);
+        if (chart !== scene.home && homeFog) punchNear(sx, vp, homeFog);
         lap("cut");
         pixels(ctx);
         ctx.drawImage(scratch, 0, 0);
@@ -948,7 +962,7 @@ export function createPainter(scene) {
  */
 export function nameStyle(ed, s) {
   const wide = (ed.box[2] - ed.box[0]) * s;
-  const text = ed.name.toUpperCase();
+  const text = mapText(ed.name).toUpperCase();
   const px = Math.max(10, Math.min(30, (wide * 0.92) / (text.length * 1.08)));
   return { text, px, gap: px * 0.22, alpha: 1 - Math.min(1, Math.max(0, (wide - NAME_UNTIL_PX + 90) / 260)) };
 }
