@@ -447,8 +447,9 @@ figure from another year than the ranked one shows that year and no rank. A meas
 Rankings with the country's row in view, and a figure opens the World Bank's own chart of it. The country outlines are
 Natural Earth's 1:50m countries, simplified into `web/data/world-outlines.json` by `pipeline/build_world_outlines.py`.
 Natural Earth draws borders as they are held on the ground. The world map makes one exception: Crimea, Sevastopol
-included, is drawn as part of Ukraine, as the UN General Assembly recognises it. A community map draws its own
-borders, which are its maker's.
+included, is drawn as part of Ukraine, as the UN General Assembly recognises it. Islets under 0.04 square degrees are
+left out. The Gaza Strip is as small but is kept in Palestine's outline, because Israel's simplified coast would run
+over it. A community map draws its own borders, which are its maker's.
 
 **World Rankings** ([earthciv.org/#rankings=overall](https://earthciv.org/#rankings=overall), and the button at the top
 right of the world map) compares every country on ten measures from the same World Development Indicators, in five
