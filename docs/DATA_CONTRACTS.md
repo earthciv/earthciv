@@ -22,6 +22,21 @@ folder. What v3 adds is a way for the data to say what it means, so the browser 
     cities carry `employed_population`, their population in that year, which a share of residents divides by. Without
     them the census year and `census_population` stand (Canada). `income_vintage` names the income survey where it
     is not the census.
+  * `median_wage` (optional; national row, states and cities) is the median gross monthly wage of employees where they
+    live, for an edition whose sources give wages but no household income (Israel). It is not `median_income`, and the
+    panels show it as its own row. `nation.json` `wage_year` and `wage_vintage` give its year and source.
+  * `workplace_jobs` (optional; cities) is the employee jobs located in the city, for an edition that has them beside the
+    employed residents (Israel): `{"year": 2024, "total": 194764, "industries": {"high_tech": 21222, "...": null}}`,
+    `null` where the publisher withholds a figure. The same key of `nation.json` gives the nation's `year`, `total` and
+    `industries`, counted the same way, and the industries' `labels`, which may differ from `industries`. The city panel
+    and the City View show them in place of `jobs`; they never enter `employed`, the yields or the ranks.
+  * `city_figures` (optional; cities) holds figures of a city that have no common field (Israel: work, income, education
+    and homes): `{"worked": 0.65, "rent": 3438}`. A figure the publisher does not give for a city is left out.
+    `nation.json` `city_figures` says what they are: `groups` (`{"work": "Work and income"}`, in order) and `figures`, each
+    with `key`, `group`, `label`, `format` (`pct` for a share of 1, `money`, `number`, `decimal`), `period`, `better`
+    (`high`, `low` or `null`), `icon`, `max` (the end of its bar, or `null`), `source` (an id of `sources.json`),
+    `description` and `nation`, the nation's value or `null`. The city panel and the City View show them by group; they
+    never fill a common field, enter a yield or a rank.
   * Where areas' unemployment rates come from different years (Malaysia: states 2025, districts and cities 2024), each
     row's `unemployment_year` says which, and the national row's `unemployment_by_year` (`{"2024": 0.032, ...}`)
     gives the nation's rate in each of those years, so every area is compared with the nation in its own year.
@@ -101,7 +116,9 @@ folder. What v3 adds is a way for the data to say what it means, so the browser 
   },
   "states":   [{"fips": "01", "abbr": "AL", "name": "Alabama"}],
   "counties": [{"geoid": "01001", "name": "Autauga County"}],
-  "rivers":   [{"name": "Mississippi", "rank": 1, "pts": [x0, y0, x1, y1, ...]}]   // clipped to the map; no lake centerlines
+  "rivers":   [{"name": "Mississippi", "rank": 1, "pts": [x0, y0, x1, y1, ...]}],  // clipped to the map; no lake centerlines
+  "lines":    [{"name": "1949 armistice line (Green Line)", "pts": [x0, y0, ...]}]   // optional: lines the map marks, dashed and
+                                                                    // named, beside its own borders (Israel)
 }
 ```
 

@@ -251,6 +251,19 @@ City View. Below the province many figures are estimates shared down by stated r
 Sources, rules and the rebuild command: [Sri Lanka edition](docs/SRILANKA.md); what is still missing:
 [docs/SRILANKA_NEEDS.md](docs/SRILANKA_NEEDS.md).
 
+## Israel edition
+
+Israel opens at `?country=il`, on 2 km hexes. It follows the coverage of Israel's Central Bureau of Statistics (CBS):
+Israel with East Jerusalem and the Golan, and the Israeli localities in the West Bank as a region of their own. Dashed
+lines mark the West Bank and the Golan. Palestinian residents of the West Bank and Gaza are not in its figures, and
+that land is drawn without data. The edition has 7 regions, 259 local authorities and the 100 localities of 20,000 or
+more residents (10,202,800 people at the end of 2025), with employment, industries and wages of 2024, employee jobs by
+industry in 20 large cities, roads, railways, ports, airports and power stations. GDP is shown for the nation only,
+because no official figure by district or city was found. Military sites are not mapped.
+
+Coverage, sources, rules and the rebuild command: [Israel edition](docs/ISRAEL.md); every raw file and the known gaps:
+[docs/ISRAEL_INPUTS.md](docs/ISRAEL_INPUTS.md).
+
 ## Quick start
 
 You need [uv](https://docs.astral.sh/uv/), which fetches a suitable Python for you (3.11+). Nothing else needs
@@ -446,10 +459,12 @@ highest, the average and the lowest of the countries ranked on the same year. Ea
 figure from another year than the ranked one shows that year and no rank. A measure's name opens its tab in World
 Rankings with the country's row in view, and a figure opens the World Bank's own chart of it. The country outlines are
 Natural Earth's 1:50m countries, simplified into `web/data/world-outlines.json` by `pipeline/build_world_outlines.py`.
-Natural Earth draws borders as they are held on the ground. The world map makes one exception: Crimea, Sevastopol
-included, is drawn as part of Ukraine, as the UN General Assembly recognises it. Islets under 0.04 square degrees are
-left out. The Gaza Strip is as small but is kept in Palestine's outline, because Israel's simplified coast would run
-over it. A community map draws its own borders, which are its maker's.
+Natural Earth draws borders as they are held on the ground. The world map makes two exceptions: Crimea, Sevastopol
+included, is drawn as part of Ukraine, as the UN General Assembly recognises it, and the Golan as part of Syria, as the
+UN Security Council does. Islets under 0.04 square degrees are left out. The Gaza Strip is as small but is kept in
+Palestine's outline, because Israel's simplified coast would run over it. The Israel edition follows the coverage of
+Israel's statistics office and marks the West Bank and the Golan with dashed lines
+([docs/ISRAEL.md](docs/ISRAEL.md#coverage)). A community map draws its own borders, which are its maker's.
 
 **World Rankings** ([earthciv.org/#rankings=overall](https://earthciv.org/#rankings=overall), and the button at the top
 right of the world map) compares every country on ten measures from the same World Development Indicators, in five
