@@ -69,5 +69,29 @@ class CrimeaTest(unittest.TestCase):
                                         [[5, 5], [5, 6], [6, 6], [6, 5], [5, 5]]), [])
 
 
+class GazaTest(unittest.TestCase):
+    """The Gaza Strip is as small as the islets left out, but is kept (pipeline/build_world_outlines.py's docstring)."""
+
+    STRIP = {"Gaza City": (34.467, 31.502), "Khan Yunis": (34.303, 31.346), "Rafah": (34.25, 31.297),
+             "Deir al-Balah": (34.352, 31.417)}
+    BESIDE = {"Ashkelon": ("IL", 34.572, 31.669), "Sderot": ("IL", 34.597, 31.525), "Arish": ("EG", 33.8, 31.13)}
+
+    def test_the_strip_is_in_palestines_outline_and_in_no_other(self):
+        countries = json.loads(OUTLINES_PATH.read_text(encoding="utf-8"))["countries"]
+
+        def holding(x: float, y: float) -> list[str]:
+            return [c["id"] for c in countries if any(wo._in_ring(x, y, ring) for ring in c["rings"])]
+
+        for name, (x, y) in self.STRIP.items():
+            self.assertEqual(holding(x, y), ["PS"], name)
+        for name, (country, x, y) in self.BESIDE.items():
+            self.assertEqual(holding(x, y), [country], name)
+
+    def test_simplifying_a_line_keeps_a_fixed_point(self):
+        line = [(0.0, 0.0), (1.0, 0.05), (2.0, 0.0), (3.0, 0.05), (4.0, 0.0)]
+        self.assertEqual(wo._rdp(line, 0.22), [line[0], line[4]])
+        self.assertEqual(wo._rdp(line, 0.22, frozenset([line[1]])), [line[0], line[1], line[4]])
+
+
 if __name__ == "__main__":
     unittest.main()

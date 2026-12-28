@@ -11,6 +11,10 @@ Natural Earth draws borders as they are held on the ground. The world map makes 
 included, is drawn as part of Ukraine, as the UN General Assembly recognises it (resolution 68/262). Its polygon is
 taken out of Russia's outline and joined to Ukraine's along the border they share, so no line crosses the isthmus.
 
+A polygon under MIN_RING_AREA is left out. Where an islet was, the map shows sea. The Gaza Strip, which Natural Earth
+has in Palestine, is as small, but Israel's simplified coast would run over it, and the map would call Gaza Israel. So
+the strip is kept, with every point of its border, and Israel's and Egypt's outlines keep the points they share with it.
+
 Usage:
     uv run python -m pipeline.build_world_outlines
 """
@@ -36,6 +40,9 @@ MAX_LAT = 84.0
 # Simferopol: the polygon holding it is Crimea's (see the module docstring).
 CRIMEA = (34.1, 44.95)
 
+# Gaza City: the polygon holding it is the Gaza Strip, kept whatever its size (see the module docstring).
+GAZA = (34.46, 31.5)
+
 
 def _perp_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
     dx, dy = x2 - x1, y2 - y1
@@ -45,7 +52,9 @@ def _perp_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float)
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
 
-def _rdp(pts: list[tuple[float, float]], eps: float) -> list[tuple[float, float]]:
+def _rdp(pts: list[tuple[float, float]], eps: float,
+         fixed: frozenset[tuple[float, float]] = frozenset()) -> list[tuple[float, float]]:
+    """The line simplified by the Ramer-Douglas-Peucker method, with every point in `fixed` kept as well."""
     if len(pts) <= 3:
         return pts
     stack = [(0, len(pts) - 1)]
@@ -65,7 +74,7 @@ def _rdp(pts: list[tuple[float, float]], eps: float) -> list[tuple[float, float]
             keep[best_i] = True
             stack.append((a, best_i))
             stack.append((best_i, b))
-    return [p for p, k in zip(pts, keep) if k]
+    return [p for p, k in zip(pts, keep) if k or p in fixed]
 
 
 def _ring_area(pts: list[tuple[float, float]]) -> float:
@@ -252,20 +261,31 @@ def _crimea_to_ukraine(features: list[dict]) -> None:
     _set_polygons(ua["geometry"], ua_polys)
 
 
-def _clean_ring(pts: list[tuple[float, float]]) -> list[float]:
+def _gaza_strip(features: list[dict]) -> list[tuple[float, float]]:
+    """The ring of the polygon holding Gaza City in Palestine's outline (module docstring), or [] if there is none."""
+    for feat in features:
+        if _country_code(feat.get("properties") or {}) == "PS":
+            for ring in _extract_polygons(feat.get("geometry") or {}):
+                if _in_ring(*GAZA, [v for pt in ring for v in pt]):
+                    return ring
+    return []
+
+
+def _clean_ring(pts: list[tuple[float, float]], fixed: frozenset[tuple[float, float]] = frozenset()) -> list[float]:
     if len(pts) >= 2 and pts[0] == pts[-1]:
         pts = pts[:-1]
     if len(pts) < 3:
         return []
     # Clamp latitudes to the atlas frame and simplify.
     clamped = [(max(-180.0, min(180.0, x)), max(MIN_LAT, min(MAX_LAT, y))) for x, y in pts]
-    simp = _rdp(clamped, EPS_DEG)
+    simp = _rdp(clamped, EPS_DEG, fixed)
     if len(simp) < 3:
         simp = clamped[:3]
     flat: list[float] = []
     last_x = last_y = None
     for x, y in simp:
-        rx, ry = round(x, 1), round(y, 1)
+        digits = 2 if (x, y) in fixed else 1
+        rx, ry = round(x, digits), round(y, digits)
         if rx == last_x and ry == last_y:
             continue
         flat.extend((rx, ry))
@@ -276,6 +296,8 @@ def _clean_ring(pts: list[tuple[float, float]]) -> list[float]:
 def build(src: Path = SRC, out: Path = OUT) -> dict:
     raw = json.loads(src.read_text(encoding="utf-8"))
     _crimea_to_ukraine(raw.get("features", []))
+    gaza = _gaza_strip(raw.get("features", []))
+    gaza_border = frozenset(gaza)
     by_code: dict[str, dict] = {}
     for feat in raw.get("features", []):
         props = feat.get("properties") or {}
@@ -293,9 +315,9 @@ def build(src: Path = SRC, out: Path = OUT) -> dict:
         best_area = scored[0][0]
         best_ring = scored[0][1]
         for idx, (area, ring) in enumerate(scored):
-            if idx > 0 and area < MIN_RING_AREA:
+            if idx > 0 and area < MIN_RING_AREA and ring != gaza:
                 continue
-            flat = _clean_ring(ring)
+            flat = _clean_ring(ring, gaza_border)
             if flat:
                 kept_rings.append(flat)
         if not kept_rings:
