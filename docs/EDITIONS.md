@@ -223,7 +223,7 @@ Where editions differ in what their data means, the data says so, and the code f
 1. Build the data files to [DATA_CONTRACTS.md](DATA_CONTRACTS.md) under `web/data/<id>/`, from a pipeline module
    (`pipeline/canada.py` is the worked example). Label every figure with its year.
 2. Write `edition.json` and `text.json`. Canada's are the fuller example: start from them and change what differs.
-3. Add the edition to `editions.json`.
+3. Add the edition to `editions.json`, and name it among the editions at the top of the [README](../README.md).
 4. Run the tests, then record the edition with the browser harness and look at every view
    ([HARNESS.md](HARNESS.md)):
 

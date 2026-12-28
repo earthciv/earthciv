@@ -13,10 +13,11 @@ and more, with every number traced to its source. It is a visualizer, not a game
   and territories. More than 50 people built most of them in the day after usaciv was announced. Each of their maps
   carries its author's name and, where its code is on GitHub, a link to the repository. Most of those with a live
   site open inside EarthCiv.
-- **Five countries are EarthCiv editions,** drawn by the map engine in this repository: the
+- **Some countries are EarthCiv editions,** drawn by the map engine in this repository: the
   [United States](#the-united-states-edition), [Canada](#canada-edition), Malaysia
-  ([docs/MALAYSIA.md](docs/MALAYSIA.md)), Romania ([docs/ROMANIA.md](docs/ROMANIA.md)) and Kyrgyzstan
-  ([docs/KYRGYZSTAN.md](docs/KYRGYZSTAN.md)).
+  ([docs/MALAYSIA.md](docs/MALAYSIA.md)), Romania ([docs/ROMANIA.md](docs/ROMANIA.md)), Kyrgyzstan
+  ([docs/KYRGYZSTAN.md](docs/KYRGYZSTAN.md)), [Australia](#australia-edition), [Sri Lanka](#sri-lanka-edition) and
+  [Israel](#israel-edition).
 - **[Earth](https://earthciv.org/?map=earth) is around every edition:** an edition's map does not end at its
   border. The other editions are there as hexes, Canada joined to the United States along their border, and the
   rest of the world around them, so you can scroll from one country into the next as on a strategy game's world
@@ -99,7 +100,7 @@ sheet. [docs/RATINGS.md](docs/RATINGS.md#asking-for-ratings) says how it works a
 
 - `id` is unique: lowercase letters, digits and hyphens.
 - `status` is `"live"` for a map with a public `https` address in `url`, and `"repo"` (with `"url": null`) for a map
-  that has only source code. The two EarthCiv editions' own entries use `"merged"`, with an `editionId`.
+  that has only source code. The EarthCiv editions' own entries use `"merged"`, with an `editionId`.
 - `embed` is `true`: EarthCiv shows your site in a frame on its own page ([above](#add-your-map)) and lists it in
   the map menu at the top left of every edition and of every other map shown this way. A few maps listed before
   that rule have `false` and open in a new tab until their sites allow the frame.
@@ -328,7 +329,7 @@ web/
               (all the tile art), ui/ (panels, lenses, Almanac, minimap), app/ (app API, the edition's manifest and
               text, search, sharing, URL state, home page), earth/ (Earth: the world around an edition's map), ext/
               (extensions: City View, Advisors, map layers, the world map)
-  data/       the JSON the browser loads: editions.json, a folder per edition (us/, ca/, my/) with its data files,
+  data/       the JSON the browser loads: editions.json, a folder per edition (us/, ca/, ...) with its data files,
               manifest and text pack, earth/ (what each edition's page draws around its map), and the world map's files
               (ports.json, the list of maps; world-outlines.json; world-rankings.json; ratings.json, which stands
               in where no ratings are kept)
@@ -395,7 +396,7 @@ uv run python -m pipeline.build_world_rankings        # rebuild web/data/world-r
 uv run python -m pipeline serve [--port 8765]         # serve web/
 uv run --group harness python -m pipeline package     # usaciv.zip: the site to upload, with the source inside
 uv run python -m unittest discover -s tests           # tests
-uv run --group harness python -m harness record       # record every view of both editions (docs/HARNESS.md)
+uv run --group harness python -m harness record       # record every view of every edition (docs/HARNESS.md)
 uv run python -m harness attach shot.png              # publish screenshots for a pull request (AGENTS.md)
 ```
 
