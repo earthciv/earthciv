@@ -83,6 +83,15 @@ class IndexTest(unittest.TestCase):
         self.assertIn(idx["default"], ids)
         self.assertEqual(sorted(ids), [p.name for p in edition_dirs()], "editions.json and the edition folders differ")
 
+    def test_the_readme_names_every_edition(self):
+        # Its introduction lists them. Australia, Sri Lanka and Israel went live without being added.
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        entry = re.search(r"^- \*\*Some countries are EarthCiv editions,\*\*(.*?)(?=^- )", readme, re.S | re.M)
+        self.assertIsNotNone(entry, "README.md no longer lists the editions in its introduction")
+        for e in index()["editions"]:
+            with self.subTest(edition=e["id"]):
+                self.assertIn(e["name"], entry.group(1))
+
     def test_manifests_are_complete(self):
         listed = {e["id"]: e for e in index()["editions"]}
         for folder in edition_dirs():
