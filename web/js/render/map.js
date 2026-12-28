@@ -472,7 +472,7 @@ function drawMapLines(ctx, w, s, Rpx) {
 const LINE_NAME_MIN_RPX = 9;
 const LINE_NAME_EVERY_PX = 700;
 
-/** The name beside each long line, repeated so that a close view still shows it (screen space). */
+/** The name beside each long line: in its middle, or spread along it so that a close view shows one (screen space). */
 function drawMapLineNames(ctx, vp, w, Rpx) {
   if (!w.raw?.lines?.length || Rpx < LINE_NAME_MIN_RPX) return;
   ctx.save();
@@ -484,12 +484,17 @@ function drawMapLineNames(ctx, vp, w, Rpx) {
   ctx.strokeStyle = "rgba(12,24,14,.75)";
   ctx.fillStyle = "#c9f5cd";
   for (const { name: raw, pts } of w.raw.lines) {
-    const name = mapText(raw);
-    let since = LINE_NAME_EVERY_PX / 2;
+    const step = (k) => Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]) * vp.s;
+    let length = 0;
+    for (let k = 2; k < pts.length; k += 2) length += step(k);
+    const names = Math.round(length / LINE_NAME_EVERY_PX);
+    if (!names) continue;
+    const name = mapText(raw), every = length / names;
+    let next = every / 2, at = 0;
     for (let k = 2; k < pts.length; k += 2) {
-      since += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]) * vp.s;
-      if (since < LINE_NAME_EVERY_PX) continue;
-      since = 0;
+      at += step(k);
+      if (at < next) continue;
+      next += every;
       const x = (pts[k] - vp.x0) * vp.s + 8, y = (pts[k + 1] - vp.y0) * vp.s;
       ctx.strokeText(name, x, y);
       ctx.fillText(name, x, y);
