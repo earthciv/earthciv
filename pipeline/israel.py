@@ -459,7 +459,8 @@ def build():
                             "pts": [round(v, 1) for point in piece for v in point]}
                            for piece in clip_polyline(list(zip(px.tolist(), py.tolist())), width, height)]
 
-    states = [{"abbr": a, "name": n, "code": c} for a, n, c in (DISTRICTS[d] for d in CODES)]
+    # The seventh is no district of Israel's, so it says itself what it is (docs/DATA_CONTRACTS.md, `states`).
+    states = [{"abbr": a, "name": n, "code": c, **({} if c else {"kind": "Region"})} for a, n, c in (DISTRICTS[d] for d in CODES)]
     counties = [{"geoid": a, "name": names[a], "state": states[division_state[a]]["name"]} for a in used]
     water_table = [dict(t, rule=rule) for t, rule in zip(WATER_TABLE, (
         "CBS statistical areas or Natural Earth land, sampled seven times per hex.",

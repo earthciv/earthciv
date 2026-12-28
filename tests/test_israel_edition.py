@@ -54,6 +54,13 @@ class IsraelMapTest(unittest.TestCase):
             with self.subTest(place=place):
                 self.assertEqual(self.region(lon, lat), -2)
 
+    def test_the_west_bank_localities_are_not_called_a_district_of_israel(self):
+        # A region with a `kind` of its own is never said to be of the country, nor its cities in it (DATA_CONTRACTS.md).
+        self.assertEqual({s["name"]: s["kind"] for s in self.world["states"] if "kind" in s}, {AREA: "Region"})
+        self.assertEqual({s["name"] for s in self.world["states"] if not s["code"]}, {AREA})
+        pack = json.loads((DATA / "locale" / "he.json").read_text(encoding="utf-8"))
+        self.assertIn("Region", pack["strings"])
+
     def test_the_dashed_line_runs_along_the_western_edge_of_the_golan(self):
         (pts,) = [ln["pts"] for ln in self.world["lines"] if ln["name"] == GOLAN_LINE]  # one piece
         sides = list(zip(pts[::2], pts[1::2], pts[2::2], pts[3::2]))

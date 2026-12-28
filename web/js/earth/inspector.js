@@ -10,6 +10,7 @@ import { portKind } from "../ext/ports/worldMap.js";
 import { icon } from "../ui/icon.js";
 import { showPanel } from "../ui/infoPanel.js";
 import { editionIcon, flagEmoji } from "../ui/mapPicker.js";
+import { cityLine, regionKind, regionLine, whose } from "./places.js";
 
 const REPO_URL = "https://github.com/earthciv/earthciv";
 
@@ -224,11 +225,10 @@ export function createEarthInspector(dataUrl) {
     const flag = editionIcon(ed);
     const mode = hit.city ? "city" : hit.region ? "region" : "country";
     const title = mode === "city" ? hit.city.name : mode === "region" ? hit.region.name : ed.name;
-    const regionTerm = ed.terms?.region?.one || "Region";
     const kindLabel = mode === "city"
-      ? `City · ${ed.name}`
+      ? `City · ${whose(ed, hit.region)}`
       : mode === "region"
-        ? `${regionTerm} · ${ed.name}`
+        ? `${regionKind(ed, hit.region)} · ${whose(ed, hit.region)}`
         : "EarthCiv Edition";
 
     const render = (pack) => {
@@ -262,16 +262,16 @@ export function createEarthInspector(dataUrl) {
       }
 
       let sub = mode === "city"
-        ? [hit.region?.name, ed.name].filter(Boolean).join(", ")
+        ? cityLine(ed, hit.region)
         : mode === "region"
-          ? `${regionTerm} of ${ed.the || ed.name}`
+          ? regionLine(ed, hit.region)
           : [isOwn ? "Active edition" : "EarthCiv edition", yr ? `Data ${yr}` : ""].filter(Boolean).join(" · ");
       let popHtml = "";
       const sections = [];
 
       if (mode === "city") {
         const fullCity = pack?.cities?.find((c) => c.id === hit.city.id) || hit.city;
-        if (fullCity.full && fullCity.full !== fullCity.name) sub = `${fullCity.full} · ${ed.name}`;
+        if (fullCity.full && fullCity.full !== fullCity.name) sub = hit.region?.kind ? fullCity.full : `${fullCity.full} · ${ed.name}`;
         popHtml = popLineHtml(fullCity);
         if (pack) {
           const rows = [];

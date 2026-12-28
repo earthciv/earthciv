@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pipeline.share_pages import _write_map_page, has_map_page, map_page_text
+from pipeline.share_pages import _write_map_page, _write_page, has_map_page, map_page_text
 
 ROOT = Path(__file__).resolve().parents[1]
 JS_TESTS = ROOT / "tests" / "js" / "mapShare.test.mjs"
@@ -150,6 +150,28 @@ class MapPageFileTest(unittest.TestCase):
         for bad in ("../x", "De", "a/b", ""):
             with self.subTest(bad=bad), TemporaryDirectory() as temp, self.assertRaises(ValueError):
                 _write_map_page(Path(temp), SITE, SCRIPTS, {**DECIV, "id": bad}, b"")
+
+
+class SharedCityTest(unittest.TestCase):
+    """The page of a shared city (/share/<edition>/city/<id>/). Its place comes from web/dev/social-cards.js."""
+
+    def page(self, edition, country, card):
+        with TemporaryDirectory() as temp:
+            _write_page(Path(temp), SITE, SCRIPTS, edition, country, {"kind": "city", **card}, b"\xff\xd8 a picture")
+            page = _Page()
+            page.feed((Path(temp) / "share" / edition / "city" / card["id"] / "index.html").read_text(encoding="utf-8"))
+        return page
+
+    def test_a_city_is_said_to_be_where_its_card_puts_it(self):
+        page = self.page("us", "United States", {
+            "id": "35620", "name": "New York", "regions": ["NY", "NJ"], "place": "New York, NY, NJ, United States"})
+        self.assertEqual(page.title, "New York, NY, NJ · EarthCiv")
+        self.assertIn("Explore New York, NY, NJ, United States on EarthCiv’s", page.meta["description"])
+        # A region that is not one of the country's own (`kind`, docs/DATA_CONTRACTS.md) is named without the country.
+        page = self.page("il", "Israel", {
+            "id": "il-3570", "name": "Ari'el", "regions": ["IWB"], "place": "Ari'el (Israeli localities in the West Bank)"})
+        self.assertIn("Explore Ari'el (Israeli localities in the West Bank) on EarthCiv’s", page.meta["description"])
+        self.assertNotIn(", Israel", page.meta["description"])
 
 
 class WhichMapsTest(unittest.TestCase):

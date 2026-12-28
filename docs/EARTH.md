@@ -256,6 +256,7 @@ without `web/data/earth/`).
 | `earth/render.js` | Multi-tier LOD painter: pre-rendered world base layer (switching to bbox-culled vector Path2Ds when zoomed in), pre-baked fogged edition mipmaps (switching to live `render/map.js` `drawStatic()` when zoomed in), and collision-checked country names |
 | `earth/around.js` | What `main.js` asks: paint a view, is this view nothing but the page's own map, what is under the pointer, framing boxes for any country/edition/region, cached Path2D marks, city plates, and the world minimap |
 | `earth/inspector.js` | In-place `#city-panel` inspector for clicked countries (World Bank figures + community maps) and clicked editions, regions, or cities (edition figures, top cities, zoom-in, and optional full-edition link) |
+| `earth/places.js` | How a region or city of another edition is named: "State of the U.S.", "California, United States", and, for a region that is not one of the country's own (it has a `kind`), the region without the country: "Region in the Israel edition" |
 
 What `main.js` does with it:
 

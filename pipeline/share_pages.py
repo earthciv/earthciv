@@ -84,7 +84,7 @@ def _write_page(out: Path, site: str, scripts: str, edition: str, country: str, 
     if kind == "city":
         place = ", ".join([name, *card["regions"]])
         title = f"{place} · EarthCiv"
-        description = f"Explore {place}, {country} on EarthCiv’s strategy-game map, with real-world terrain and city data."
+        description = f"Explore {card['place']} on EarthCiv’s strategy-game map, with real-world terrain and city data."
         image_alt = f"Hex terrain map centered on {place}"
     elif kind == "lens":
         title = f"{name} map of {country} · EarthCiv"

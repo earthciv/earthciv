@@ -119,9 +119,16 @@ async function editionCards() {
   );
   const lenses = lensData?.lenses || [];
   const country = edition.name;
+  // A region with a `kind` of its own is not one of the country's (docs/DATA_CONTRACTS.md), so its cities are said to
+  // be in the region alone: "Israeli localities in the West Bank", not "IWB, Israel".
+  const apart = new Map(world.states.filter((s) => s.kind).map((s) => [s.abbr, s.name]));
   const cards = [
     { kind: null, id: null, name: country },
-    ...cities.map((city) => ({ kind: "city", id: city.id, name: city.name, regions: city.states || [] })),
+    ...cities.map((city) => {
+      const regions = city.states || [], own = apart.get(regions[0]);
+      const where = own ?? [...regions, country].join(", ");
+      return { kind: "city", id: city.id, name: city.name, regions, where, place: own ? `${city.name} (${own})` : `${city.name}, ${where}` };
+    }),
     ...lenses.map((lens) => ({ kind: "lens", id: lens.id, name: lens.name })),
   ];
   const citiesById = new Map(cities.map((city) => [city.id, city]));
@@ -141,7 +148,7 @@ async function editionCards() {
   home.fit(Math.min(...xs) - r, Math.min(...ys) - r, Math.max(...xs) + r, Math.max(...ys) + r, 9);
   let lastLens;
 
-  function render({ kind, id, name, regions }) {
+  function render({ kind, id, name, where }) {
     const city = kind === "city" ? citiesById.get(id) : null;
     const lens = kind === "lens" ? lensesById.get(id) : null;
     if (lens !== lastLens) {
@@ -151,7 +158,7 @@ async function editionCards() {
     const state = { cities, lens, selectedCity: city, hoverCell: -1 };
     const view = city ? { x: city.x, y: city.y - r / 2, scale: 40 / r } : {};
     renderToCanvas(map, home, w, state, nation, { ...view, dpr, banners: !lens });
-    const subtitle = city ? [...regions, country].join(", ")
+    const subtitle = city ? where
       : lens ? `${country} · Map lens` : "Explore its cities, terrain, and economy";
     return compose(map, name, subtitle);
   }
