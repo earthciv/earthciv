@@ -2,7 +2,7 @@ import { DATA_URL, DEFAULT_EDITION, EDITIONS, EDITION_ID, ON_EARTH, dataURL, dec
 import "./app/locale.js"; // the page's language: translates the page as it is drawn
 import { EARTH, declareCanonical, editionUrl, pinEditionInUrl, worldUrl } from "./app/home.js";
 import { formatHash } from "./app/urlstate.js";
-import { VIEW, defaults, txt } from "./app/text.js";
+import { VIEW, defaults, regionKind, txt } from "./app/text.js";
 import { Camera } from "./camera.js";
 import { prepareWorld, applyLens, isCapital, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
@@ -29,6 +29,7 @@ import { createTapCard } from "./ui/tapCard.js";
 import { initMobile } from "./ui/mobile.js";
 import { editionIcon, fitMenu, flagEmoji, menuLabel } from "./ui/mapPicker.js";
 import { createEarthInspector } from "./earth/inspector.js";
+import { cityLine, regionLine } from "./earth/places.js";
 
 const { drawStatic, drawOverlay, OCEAN_BG } = mapRender;
 
@@ -859,7 +860,7 @@ async function main() {
 
   const search = initSearch({
     cities,
-    states: w.raw.states.map((s, i) => ({ name: states?.[i]?.name || s.name, abbr: s.abbr, population: states?.[i]?.population })),
+    states: w.raw.states.map((s, i) => ({ name: states?.[i]?.name || s.name, abbr: s.abbr, kind: s.kind, population: states?.[i]?.population })),
     onPick(r) {
       if (r.kind === "far") location.assign(r.url); // a place of another edition: its own page
       else if (r.kind === "city") selectCity(r.city, { fly: true });
@@ -969,8 +970,8 @@ async function main() {
     countryName: edition.name,
     lens: state.lens,
     formatValue: (lens, t) => formatLensValue(lens, lensValueAt(lens, t)),
-    selection: state.selectedCity ? { kind: "city", name: state.selectedCity.name }
-      : state.selectedState != null ? { kind: "state", name: stateName(state.selectedState) } : null,
+    selection: state.selectedCity ? { kind: "city", label: "City", name: state.selectedCity.name }
+      : state.selectedState != null ? { kind: "state", label: regionKind(w.raw.states[state.selectedState]), name: stateName(state.selectedState) } : null,
   });
   const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const share = initShare({
@@ -1206,7 +1207,7 @@ async function main() {
     const c = hit.city;
     const head = c ? `<b>${esc(c.name)}</b>${c.population ? ` · ${popShort(c.population)}${ed.year ? ` (${ed.year})` : ""}` : ""}`
       : `<b>${esc(hit.region?.name || ed.name)}</b>`;
-    const where = c ? [hit.region?.name, ed.name].filter(Boolean).join(", ") : `${ed.terms?.region?.one || "Region"} of ${ed.the || ed.name}`;
+    const where = c ? cityLine(ed, hit.region) : regionLine(ed, hit.region);
     return `${head}<br><span class="muted">${emblem}${esc(where)}</span>`
       + (hint ? `<br><span class="muted">Click to inspect · double-click to zoom in</span>` : "");
   }
@@ -1638,20 +1639,21 @@ async function main() {
     }, coloursSig);
     earthMinimap.canvas = mini;
     // Places of the other editions in the search box: each opens on its own edition's page.
+    const regionsOf = ({ regions: [lo, count], chart }) => chart.w.raw.states.slice(lo, lo + count);
     search.add?.([
-      ...a.others.flatMap((ed) => ed.cities.map((c) => ({
-        name: c.name, full: c.full, population: c.population, emblem: ed.emblem,
-        sub: [ed.name, c.full !== c.name ? c.full : ""].filter(Boolean).join(" · "),
-        url: (() => { const t = new URL(editionUrl(ed.id, DEFAULT_EDITION)); t.hash = formatHash({ city: c.id }); return t.href; })(),
-      }))),
       ...a.others.flatMap((ed) => {
-        const [lo, count] = ed.regions;
-        return ed.chart.w.raw.states.slice(lo, lo + count).map((r) => ({
-          name: r.name, full: r.abbr, abbr: r.abbr, emblem: ed.emblem, region: true,
-          sub: `${ed.terms?.region?.one || "Region"} of ${ed.the || ed.name}`,
-          url: (() => { const t = new URL(editionUrl(ed.id, DEFAULT_EDITION)); t.hash = formatHash({ state: r.abbr || r.fips || r.name }); return t.href; })(),
+        const apart = new Set(regionsOf(ed).filter((r) => r.kind).map((r) => r.abbr)); // not the country's own (places.js)
+        return ed.cities.map((c) => ({
+          name: c.name, full: c.full, population: c.population, emblem: ed.emblem,
+          sub: [apart.has(c.states?.[0]) ? "" : ed.name, c.full !== c.name ? c.full : ""].filter(Boolean).join(" · "),
+          url: (() => { const t = new URL(editionUrl(ed.id, DEFAULT_EDITION)); t.hash = formatHash({ city: c.id }); return t.href; })(),
         }));
       }),
+      ...a.others.flatMap((ed) => regionsOf(ed).map((r) => ({
+        name: r.name, full: r.abbr, abbr: r.abbr, emblem: ed.emblem, region: true,
+        sub: regionLine(ed, r),
+        url: (() => { const t = new URL(editionUrl(ed.id, DEFAULT_EDITION)); t.hash = formatHash({ state: r.abbr || r.fips || r.name }); return t.href; })(),
+      }))),
     ]);
     // Opened at Earth's own address with no view named: frame the entire world immediately with no zoomed-in flash.
     if (ON_EARTH && !userMoved) showEarth(0);

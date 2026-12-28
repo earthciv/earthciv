@@ -27,6 +27,9 @@ const DEFAULT_TERMS = {
 };
 export const TERMS = Object.fromEntries(Object.entries(DEFAULT_TERMS).map(([k, v]) => [k, { ...v, ...(edition.terms?.[k] || {}) }]));
 
+/** What kind of place a region is: the edition's term, or the region's own `kind` (docs/DATA_CONTRACTS.md). */
+export const regionKind = (region) => region?.kind || TERMS.region.one;
+
 /** The edition's currency symbol ("$", "CA$") and its code in lower case ("usd", "cad"), the unit of money figures. */
 export const CURRENCY = edition.currency?.symbol ?? "$";
 export const CURRENCY_CODE = (edition.currency?.code ?? "USD").toLowerCase();

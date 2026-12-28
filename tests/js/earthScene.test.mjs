@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import { adoptEarthLink } from "../../web/js/app/urlstate.js";
+import { cityLine, regionKind, regionLine, whose } from "../../web/js/earth/places.js";
 import { buildScene, buildWorldCountries, landAt, ownHexes, ownPlace, pickAt, rounded, worldCountryAt } from "../../web/js/earth/scene.js";
 import { rankCountryPorts } from "../../web/js/ext/ports/makers.js";
 import { makeGrid } from "../../web/js/hex.js";
@@ -303,6 +304,18 @@ test("an edition joined to no other is all its own chart", () => {
   const na = scene.editionById.get("us").chart;
   assert.equal(na, scene.editionById.get("ca").chart);
   assert.ok(na.cities.some((c) => c.ed === "us") && na.cities.some((c) => c.ed === "ca"));
+});
+
+test("a place is said to be in the edition's country unless its region is not one of the country's own", () => {
+  const editions = new Map(read("earth/earth.json").editions.map((ed) => [ed.id, ed]));
+  const region = (id, abbr) => read(`${id}/world.json`).states.find((s) => s.abbr === abbr);
+  const words = (id, abbr) => [regionKind, regionLine, cityLine, whose].map((f) => f(editions.get(id), region(id, abbr)));
+  assert.deepEqual(words("il", "HAI"), ["District", "District of Israel", "Haifa, Israel", "Israel"]);
+  assert.deepEqual(words("il", "IWB"),
+    ["Region", "Region in the Israel edition", "Israeli localities in the West Bank", "Israel edition"]);
+  assert.deepEqual(words("us", "NY"), ["State", "State of the U.S.", "New York, United States", "United States"]);
+  // Far out an edition's name is picked, without a region.
+  assert.equal(cityLine(editions.get("ca"), null), "Canada");
 });
 
 test("all world countries project onto Earth's plane with exact picking and map statuses", () => {

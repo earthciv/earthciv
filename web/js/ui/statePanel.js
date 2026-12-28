@@ -1,4 +1,4 @@
-import { LABEL_YEARS, TERMS, defaults, rich, txt } from "../app/text.js";
+import { LABEL_YEARS, TERMS, defaults, regionKind, rich, txt } from "../app/text.js";
 import { css } from "../color.js";
 import { esc, popShort } from "../format.js";
 import { isCapital } from "../world.js";
@@ -40,6 +40,7 @@ export function openStatePanel(idx, ctx) {
   const hasEcon = st.population != null || st.yields;
   showPanel({
     kind: "state",
+    kindLabel: regionKind(geo),
     stripe: css(w.stateColor[idx] || [190, 190, 190]),
     title: name,
     sub: `${esc(abbr)}${geo.fips ? ` · FIPS ${esc(geo.fips)}` : ""}`,

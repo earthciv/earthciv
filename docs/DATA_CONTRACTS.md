@@ -114,7 +114,9 @@ folder. What v3 adds is a way for the data to say what it means, so the browser 
     "relief": [{"id": 0, "name": "Flat", "rule": "..."}, ...],
     "cover":  [{"id": 1, "key": "forest_deciduous", "name": "Deciduous forest", "color": "#4f7a35", "nlcd": [41], "rule": "..."}, ...]
   },
-  "states":   [{"fips": "01", "abbr": "AL", "name": "Alabama"}],
+  "states":   [{"fips": "01", "abbr": "AL", "name": "Alabama"}],  // a region that is not one of the country's own also has a
+                     // "kind", the word for it: "Region" for the Israeli localities in the West Bank (Israel). It is
+                     // called that instead of the edition's term, and nothing says that it or its cities are in the country
   "counties": [{"geoid": "01001", "name": "Autauga County"}],
   "rivers":   [{"name": "Mississippi", "rank": 1, "pts": [x0, y0, x1, y1, ...]}],  // clipped to the map; no lake centerlines
   "lines":    [{"name": "1949 armistice line (Green Line)", "pts": [x0, y0, ...]}]   // optional: lines the map marks, dashed and

@@ -3,7 +3,7 @@ import { drawIcon, hasIcon } from "../icons.js";
 import { icon } from "../ui/icon.js";
 import { DEFAULT_EDITION, EDITION_ID, edition } from "./edition.js";
 import { WORLD_HOME } from "./home.js";
-import { TERMS, VIEW, defaults, txt } from "./text.js";
+import { VIEW, defaults, txt } from "./text.js";
 
 import { SITE_URL } from "./project.js";
 import { PACK } from "./locale.js";
@@ -75,7 +75,7 @@ function spaced(ctx, px) {
 /**
  * Compose the share image.
  * info: {renderMap(canvas, w, h) → bool, lens (lens object or null), formatValue(lens, t) → string,
- *        selection: {kind, name, sub} | null}
+ *        selection: {label ("City", "State"), name} | null}
  */
 export function composeImage(info, { height = IMG_H } = {}) {
   const imgH = Math.max(CAPTION_H + 100, Math.round(height)); // a shorter frame serves 1.91:1 social cards
@@ -186,7 +186,7 @@ export function composeImage(info, { height = IMG_H } = {}) {
     ctx.font = `13px ${SANS}`;
     ctx.fillStyle = "#b9ab88";
     spaced(ctx, 2);
-    ctx.fillText(mapText(sel.kind === "state" ? TERMS.region.one : "City").toUpperCase(), rx, cy - 30);
+    ctx.fillText(mapText(sel.label).toUpperCase(), rx, cy - 30);
     spaced(ctx, 0);
     ctx.font = `bold 24px ${SERIF}`;
     ctx.fillStyle = "#f3e6c4";
