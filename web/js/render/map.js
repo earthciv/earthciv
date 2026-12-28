@@ -249,8 +249,8 @@ export function drawStatic(ctx, vp, w, opts) {
   upTo(Z.LABELS);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (opts.labels !== false) {
-    drawMapLineNames(ctx, vp, w, Rpx);
     drawStateLabels(ctx, vp, w, Rpx);
+    drawMapLineNames(ctx, vp, w, Rpx); // last: a region's large name would cover a line's small one
   }
   lap("labels");
   upTo(Infinity);

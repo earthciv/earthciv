@@ -6,7 +6,8 @@ power stations in pipeline/israel_layers.py. docs/ISRAEL.md describes the editio
 
 Coverage follows Israel's Central Bureau of Statistics (CBS): Israel with East Jerusalem and the Golan, and the Israeli
 localities in the West Bank as a region of their own. Gaza and the rest of the West Bank are neighbouring land without
-data. Every input is declared in pipeline/israel_inputs.py and cached; nothing is downloaded here.
+data. Dashed lines mark the West Bank and the Golan. Every input is declared in pipeline/israel_inputs.py and cached;
+nothing is downloaded here.
 
     uv run --group build python -m pipeline.israel
 """
@@ -48,7 +49,7 @@ from .core.paths import WEB
 from .core.store import atomic_write_text
 from .israel_inputs import BBOX, INPUTS, SOURCE_DIR
 from .israel_locale import write_names
-from .israel_layers import Osm, Places, armistice_line, energy, infrastructure_doc, resources_doc
+from .israel_layers import Osm, Places, energy, infrastructure_doc, map_lines, resources_doc
 from .israel_people import documents
 from .israel_tables import MERGED, areas_by_district, localities
 
@@ -68,11 +69,12 @@ SCATTERED_MIN = 5_000
 # data, and Qiryat Arba counts in the region's total only.
 NO_HEX = {3611}
 
-# CBS district code -> (abbreviation, name, ISO 3166-2:IL). ISO has no code for the seventh, CBS's own category.
+# CBS district code -> (abbreviation, name, ISO 3166-2:IL). ISO has no code for the seventh, CBS's own category, which
+# its tables call the Judea and Samaria Area. EarthCiv names it by what it holds (docs/ISRAEL.md, "Coverage").
 DISTRICTS = {
     "1": ("JER", "Jerusalem", "IL-JM"), "2": ("NOR", "Northern", "IL-Z"), "3": ("HAI", "Haifa", "IL-HA"),
     "4": ("CEN", "Central", "IL-M"), "5": ("TLV", "Tel Aviv", "IL-TA"), "6": ("SOU", "Southern", "IL-D"),
-    "7": ("JSA", "Judea and Samaria Area", None),
+    "7": ("IWB", "Israeli localities in the West Bank", None),
 }
 CODES = sorted(DISTRICTS)
 SCATTERED = CODES.index("7")  # localities inside land without data: a hex needs most of its samples in them
@@ -474,7 +476,7 @@ def build():
     osm = Osm()
     world = dict(version=2, grid=grid.to_dict(), width=round(width, 1), height=round(height, 1), margin=MARGIN,
                  owner=owners, county=county, **metrics, pct=pct, states=states, counties=counties,
-                 rivers=rivers, lines=armistice_line(osm, xy), tables={"water": water_table, "relief": RELIEF_TABLE, "cover": cover_table})
+                 rivers=rivers, lines=map_lines(osm, xy), tables={"water": water_table, "relief": RELIEF_TABLE, "cover": cover_table})
     write("world", world)
     people = documents(world, grid, towns, big, CITY_MIN, position, DISTRICTS)
 

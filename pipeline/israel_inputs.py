@@ -147,7 +147,8 @@ source("cbs_rents", "Average monthly rents, by district and large city", CBS,
 # A dated extract, so a rerun asks for the same file; Geofabrik removes old ones, and then the date must be moved on.
 source("osm", "OpenStreetMap extract: Israel and Palestine", "OpenStreetMap contributors, via Geofabrik",
        "https://download.geofabrik.de/asia/israel-and-palestine.html", "ODbL 1.0", "Extract of 2026-12-23",
-       ["Roads and rail", "The 1949 armistice line", "Lakes and rivers", "Power station and port sites"],
+       ["Roads and rail", "The 1949 armistice line and the edge of the Golan", "Lakes and rivers",
+        "Power station and port sites"],
        "All OpenStreetMap features of the area as one PBF file (read with duckdb's spatial extension).",
        {"osm/israel-and-palestine-261223.osm.pbf":
             "https://download.geofabrik.de/asia/israel-and-palestine/israel-and-palestine-261223.osm.pbf"})

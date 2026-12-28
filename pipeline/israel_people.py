@@ -66,15 +66,15 @@ def authority_rows(world, towns, scattered, home_cell, work):
 COUNTY_FIELDS = [
     ("geoid", "Code", "text", None, LOCALITIES, "CBS code of the local authority."),
     ("name", "Local authority", "text", None, LOCALITIES, "Municipality, local council or regional council."),
-    ("state", "District", "text", None, LOCALITIES, "CBS district, or the Judea and Samaria Area."),
+    ("state", "District", "text", None, LOCALITIES, "CBS district, or the Israeli localities in the West Bank."),
     ("status", "Status", "text", None, AUTHORITIES, f"Municipal status, {SHARES_YEAR}."),
     ("population", "Population", "int", "people", LOCALITIES,
      f"Residents at the end of {YEAR}: its localities added up. Places CBS leaves blank are not in it."),
     ("land_km2", "Area", "km2", "km²", AUTHORITIES,
-     f"Area of jurisdiction, {SHARES_YEAR}. CBS gives none in the Judea and Samaria Area."),
+     f"Area of jurisdiction, {SHARES_YEAR}. CBS gives none for the Israeli localities in the West Bank."),
     ("density", "Density", "float", "people / km²", LOCALITIES,
-     f"Residents at the end of {YEAR} ÷ area of jurisdiction in {SHARES_YEAR}. Not computed in the Judea and Samaria "
-     "Area, which CBS leaves out of its densities."),
+     f"Residents at the end of {YEAR} ÷ area of jurisdiction in {SHARES_YEAR}. Not computed for the Israeli localities "
+     "in the West Bank, which CBS leaves out of its densities."),
     ("growth", "Change", "pct", "%", LOCALITIES,
      f"Change from the census of April {CENSUS_YEAR} to the end of {YEAR}, in the localities counted in both."),
     ("children", "Under 18", "pct", "share of residents", AUTHORITIES, f"Residents aged 0-17, end of {SHARES_YEAR}."),
@@ -108,7 +108,7 @@ def lenses_doc(rows, county):
         lens("density", "Population", "l-people", "👥", "people / km²", "int",
              ["#1b1035", "#4b2377", "#9a3b8a", "#e0645e", "#f9b24a", "#fff3a8"], LOCALITIES,
              f"Residents at the end of {YEAR} per km² of jurisdiction ({SHARES_YEAR}) of {where}.", "log",
-             "No figure in the Judea and Samaria Area: CBS leaves it out of its densities."),
+             "No figure for the Israeli localities in the West Bank: CBS leaves them out of its densities."),
         lens("growth", "Population change", "l-growth", "📈", "%", "pct",
              ["#23548b", "#508db3", "#efe1ae", "#c56d38", "#a92d2a"], LOCALITIES,
              f"Change from the census of April {CENSUS_YEAR} to the end of {YEAR} in {where}, over the localities counted "
@@ -136,9 +136,9 @@ def city_rows(world, grid, big, position, codes, districts, work, local):
             free = [c for c in free if county[c] == home] or free
             cell = min(free, key=lambda c: math.dist(grid.center(*grid.col_row(c)), (x, y)))
         taken.add(cell)
-        abbr, region = districts[t["district"]][:2]
+        abbr, region, iso = districts[t["district"]]
         status = STATUS[published[str(code)]["status"]]
-        place = region if region.endswith("Area") else f"{region} District"
+        place = f"{region} District" if iso else region  # the localities in the West Bank are not a district
         out.append(dict(
             id=f"il-{code}", name=t["name"], full=f"{t['name']} {status.lower()}, {place}", states=[abbr],
             metro=status == "Municipality", capital=t["name"] == "Jerusalem", x=round(x, 1), y=round(y, 1), cell=cell,

@@ -106,6 +106,9 @@ SUB_DISTRICTS = {"11": "Jerusalem District", "21": "Zefat Sub-District", "22": "
                  "51": "Tel Aviv District", "52": "Tel Aviv District", "53": "Tel Aviv District",
                  "61": "Ashqelon Sub-District", "62": "Be'er Sheva Sub-District",
                  **{f"7{n}": "Judea and Samaria Area" for n in range(1, 8)}}
+# Rows the edition shows under another name: the second under its region's (DISTRICTS in pipeline/israel.py).
+SHOWN_AS = {"HaSharon Sub-District": "Sharon Sub-District",
+            "Judea and Samaria Area": "Israeli localities in the West Bank"}
 # The three names the wage survey writes differently from the localities file.
 WAGE_NAMES = {"כוכב יאיר צור יגאל": "כוכב יאיר", "בוסתן אל-מרג'": "בוסתן-אל-מרג'", "מגילות ים המלח": "מגילות"}
 TOTAL = 'סה"כ'
@@ -326,11 +329,10 @@ class Economy:
 
     def authority(self, code):
         """Employment and unemployment are the city's own where the survey gives them, else its sub-district's."""
-        own = self.cities.get(int(code))
-        area = own or self.rates.get(SUB_DISTRICTS.get(self.sub_district.get(code)), {})
+        own, row = self.cities.get(int(code)), SUB_DISTRICTS.get(self.sub_district.get(code))
+        area = own or self.rates.get(row, {})
         return {"wage": self.wage(code), "employment": area.get("employment"), "unemployment": area.get("unemployment"),
-                "labour_area": None if not area else "Own figure" if own else
-                SUB_DISTRICTS[self.sub_district[code]].replace("HaSharon", "Sharon")}
+                "labour_area": None if not area else "Own figure" if own else SHOWN_AS.get(row, row)}
 
 
 def national_workplace_jobs():

@@ -45,6 +45,7 @@ and Gaza are not in them.
 - **Locality code** (`סמל יישוב`, `SEMEL_YISHUV`, `LocalityCode`) joins the localities file, the statistical areas and
   the census.
 - **District code**: 1 Jerusalem, 2 Northern, 3 Haifa, 4 Central, 5 Tel Aviv, 6 Southern, 7 Judea and Samaria Area.
+  The edition shows the seventh as "Israeli localities in the West Bank"; this file keeps CBS's name for it.
 - **Open land**: 107 polygons (17,927 km²) have a code that is not a locality. Most are the land of a regional council
   outside its localities, named after the council (5548 Ramat Negev, 5571 Golan); others are land without jurisdiction
   (9971). They carry no district, so the build must assign one.
@@ -156,6 +157,9 @@ rents for 18. The files are joined by locality code.
   reports and owners' websites. Stations with coal and gas units (Orot Rabin, Rutenberg) are two items.
 - **The armistice line** is OpenStreetMap's, 378 km with both edges of the land between the lines. It lies a median of
   0.7 km, and at most 2.7 km, from the edge of Natural Earth's coarser West Bank.
+- **The edge of the Golan** is 79 km of OpenStreetMap's boundary of the Golan sub-district, between the borders with
+  Jordan and Lebanon. Natural Earth's line there also takes in the demilitarised zones of 1949 on its western side,
+  among them En Gev and Gadot, so it is not used.
 - **A site's district and authority** are those of the CBS area its point is in, not of its hex: Atarot's power station
   is in Jerusalem although most of its hex is Giv'at Ze'ev.
 

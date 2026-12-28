@@ -14,11 +14,12 @@ DATA = Path(__file__).resolve().parents[1] / "web" / "data" / "il"
 # Statistical Abstract of Israel 2026, table 1.1: land area in km2, lakes left out.
 LAND_KM2 = {"Jerusalem": 653, "Northern": 4473, "Haifa": 866, "Central": 1294, "Tel Aviv": 172, "Southern": 14185}
 LAND, LAKE = 0, 3
+AREA = "Israeli localities in the West Bank"  # the Judea and Samaria Area in the bureau's tables
+GOLAN_LINE = "Golan, held by Israel since 1967"
 # Statistical Abstract of Israel 2026, table 2.12: residents at the end of 2025.
 PEOPLE = {"Jerusalem": 1_359_500, "Northern": 1_599_500, "Haifa": 1_170_200, "Central": 2_435_600,
-          "Tel Aviv": 1_551_500, "Southern": 1_561_200, "Judea and Samaria Area": 525_300}
+          "Tel Aviv": 1_551_500, "Southern": 1_561_200, AREA: 525_300}
 NATION = 10_202_800
-AREA = "Judea and Samaria Area"
 
 
 class IsraelMapTest(unittest.TestCase):
@@ -46,12 +47,23 @@ class IsraelMapTest(unittest.TestCase):
     def test_coverage_is_the_statistics_bureaus(self):
         self.assertEqual(self.region(35.235, 31.778), "Jerusalem")  # East Jerusalem
         self.assertEqual(self.region(35.76, 32.99), "Northern")  # Qazrin, in the Golan
-        self.assertEqual(self.region(35.06, 31.93), "Judea and Samaria Area")  # Modi'in Illit
+        self.assertEqual(self.region(35.06, 31.93), AREA)  # Modi'in Illit
         for place, lon, lat in (("Nablus", 35.26, 32.22), ("Hebron", 35.10, 31.53), ("Jenin", 35.30, 32.46),
                                 ("Ramallah", 35.20, 31.90),
                                 ("Gaza", 34.46, 31.51), ("Amman", 35.93, 31.95)):
             with self.subTest(place=place):
                 self.assertEqual(self.region(lon, lat), -2)
+
+    def test_the_dashed_line_runs_along_the_western_edge_of_the_golan(self):
+        (pts,) = [ln["pts"] for ln in self.world["lines"] if ln["name"] == GOLAN_LINE]  # one piece
+        sides = list(zip(pts[::2], pts[1::2], pts[2::2], pts[3::2]))
+        for place, lon, lat, golan in (("Qazrin", 35.69, 32.99, True), ("Bene Yehuda", 35.69, 32.80, True),
+                                       ("Merom Golan", 35.775, 33.134, True), ("En Gev", 35.639, 32.783, False),
+                                       ("Gadot", 35.619, 33.017, False), ("Dan", 35.652, 33.239, False)):
+            with self.subTest(place=place):
+                x, y = self.frame.to_map(lon, lat)
+                east = sum((y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1) for x1, y1, x2, y2 in sides)
+                self.assertEqual(east % 2 == 0, golan, "on the wrong side of the line")
 
     def test_the_dead_sea_is_a_lake_with_dry_shores_below_sea_level(self):
         water, elev = self.world["water"], self.world["elev"]
@@ -276,6 +288,13 @@ class IsraelLayersTest(unittest.TestCase):
                                   if i["type"] == "gas_plant" and "Israel Electric Corporation" not in i["detail"])
         self.assertAlmostEqual(private / 8_553, 1, delta=0.03)
 
+    def test_the_west_bank_localities_have_one_name_in_every_file(self):
+        # The bureau's name for the region, in English and in Hebrew, and its old short code.
+        old = re.compile("Judea|\u05d9\u05d4\u05d5\u05d3\u05d4 \u05d5\u05e9\u05d5\u05de\u05e8\u05d5\u05df|JSA")
+        found = {f.relative_to(DATA).as_posix(): len(old.findall(f.read_text(encoding="utf-8"))) for f in DATA.rglob("*.json")}
+        # Only the Almanac's sentence that says what the bureau's tables call them.
+        self.assertEqual({f: n for f, n in found.items() if n}, {"text.json": 1, "locale/he.json": 2})
+
     def test_the_hebrew_pack_has_every_place_and_every_text_about_coverage(self):
         pack = json.loads((DATA / "locale" / "he.json").read_text(encoding="utf-8"))
         known = {**pack["names"], **pack["strings"]}
@@ -286,11 +305,16 @@ class IsraelLayersTest(unittest.TestCase):
         self.assertGreater(len(about), 3)
         self.assertEqual([p[:60] for p in about if not hebrew.search(known.get(p, ""))], [])
 
-    def test_the_armistice_line(self):
-        lines = self.world["lines"]
-        self.assertEqual({ln["name"] for ln in lines}, {"1949 armistice line (Green Line)"})
-        km = sum(math.dist(ln["pts"][k - 2:k], ln["pts"][k:k + 2]) for ln in lines for k in range(2, len(ln["pts"]), 2))
-        self.assertTrue(300 < km < 400, km)
+    def test_dashed_lines_mark_the_west_bank_and_the_golan(self):
+        km = Counter()
+        for ln in self.world["lines"]:
+            pts = ln["pts"]
+            km[ln["name"]] += sum(math.dist(pts[k - 2:k], pts[k:k + 2]) for k in range(2, len(pts), 2))
+        self.assertEqual(set(km), {"1949 armistice line (Green Line)", GOLAN_LINE})
+        self.assertTrue(300 < km["1949 armistice line (Green Line)"] < 400, km)
+        self.assertTrue(70 < km[GOLAN_LINE] < 90, km)
+        pack = json.loads((DATA / "locale" / "he.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(km) - set(pack["strings"]), set(), "a line without a Hebrew name")
 
 
 if __name__ == "__main__":

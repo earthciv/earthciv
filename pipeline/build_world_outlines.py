@@ -7,9 +7,13 @@ Each country's `center` is where the world map draws its name and pans to. It is
 of the country's largest polygon, unless that point falls off the drawn country (Vietnam's is in Laos, Norway's in
 Sweden), when it is the point of the largest drawn ring farthest from its edges instead.
 
-Natural Earth draws borders as they are held on the ground. The world map makes one exception: Crimea, Sevastopol
-included, is drawn as part of Ukraine, as the UN General Assembly recognises it (resolution 68/262). Its polygon is
-taken out of Russia's outline and joined to Ukraine's along the border they share, so no line crosses the isthmus.
+Natural Earth draws borders as they are held on the ground. The world map makes two exceptions:
+
+* Crimea, Sevastopol included, is drawn as part of Ukraine, as the UN General Assembly recognises it (resolution
+  68/262). Its polygon is taken out of Russia's outline and joined to Ukraine's along the border they share, so no
+  line crosses the isthmus.
+* The Golan is drawn as part of Syria, as the UN Security Council recognises it (resolution 497). Natural Earth has it
+  inside Israel's polygon, so it is cut off along GOLAN_LINE and joined to Syria's outline in the same way.
 
 A polygon under MIN_RING_AREA is left out. Where an islet was, the map shows sea. The Gaza Strip, which Natural Earth
 has in Palestine, is as small, but Israel's simplified coast would run over it, and the map would call Gaza Israel. So
@@ -42,6 +46,15 @@ CRIMEA = (34.1, 44.95)
 
 # Gaza City: the polygon holding it is the Gaza Strip, kept whatever its size (see the module docstring).
 GAZA = (34.46, 31.5)
+
+# Qazrin: the part of Israel's polygon holding it, east of the line below, is the Golan (see the module docstring).
+GOLAN = (35.69, 32.99)
+# The western edge of the Golan, from the border with Jordan to Lebanon's: the old border of Palestine and Syria, from
+# Natural Earth's 1:10m lines of disputed areas (the Syrian claim without the demilitarised zones of 1949, which reach
+# into Israel). Its two ends are points of Israel's 1:50m outline.
+GOLAN_LINE = ((35.61123, 32.68208), (35.64, 32.72), (35.66, 32.78), (35.66, 32.81), (35.64, 32.83), (35.64, 32.87),
+              (35.61, 32.9), (35.63, 32.92), (35.64, 33.07), (35.67, 33.15), (35.66, 33.21), (35.69, 33.24),
+              (35.66, 33.25), (35.63, 33.25), (35.60293, 33.240625))
 
 
 def _perp_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
@@ -238,6 +251,16 @@ def _join_rings(a: list, b: list) -> list[list[float]]:
     return [[x, y] for x, y in ring + [start]]
 
 
+def _give(polys: list[list], poly: list) -> None:
+    """Add `poly` to a country's polygons, joined to the one it shares a border with."""
+    for k, land in enumerate(polys):
+        joined = _join_rings(land[0], poly[0])
+        if joined:
+            polys[k] = [joined] + land[1:] + poly[1:]
+            return
+    polys.append(poly)  # no shared border found: still that country's, as a polygon of its own
+
+
 def _crimea_to_ukraine(features: list[dict]) -> None:
     """Move the polygon holding Crimea from Russia's outline to Ukraine's, joined to the mainland (module docstring)."""
     by_code = {_country_code(f.get("properties") or {}): f for f in features}
@@ -250,15 +273,38 @@ def _crimea_to_ukraine(features: list[dict]) -> None:
         return  # Natural Earth already has it in Ukraine
     ua_polys = _polygons(ua.get("geometry") or {})
     for poly in crimea:
-        for k, mainland in enumerate(ua_polys):
-            joined = _join_rings(mainland[0], poly[0])
-            if joined:
-                ua_polys[k] = [joined] + mainland[1:] + poly[1:]
-                break
-        else:
-            ua_polys.append(poly)  # no shared border found: still Ukraine's, as a polygon of its own
+        _give(ua_polys, poly)
     _set_polygons(ru["geometry"], [p for p in ru_polys if not any(p is c for c in crimea)])
     _set_polygons(ua["geometry"], ua_polys)
+
+
+def _cut_ring(ring: list, line: tuple) -> list[list[list[float]]]:
+    """The two closed rings that `line` cuts a closed ring into. Both of its ends must be points of the ring."""
+    pts = [(float(p[0]), float(p[1])) for p in ring[:-1]]
+    a, b = pts.index(line[0]), pts.index(line[-1])
+    out = []
+    for start, end, cut in ((a, b, line[::-1]), (b, a, line)):  # along the line, then back along the border
+        border = pts[start:end + 1] if start < end else pts[start:] + pts[:end + 1]
+        out.append([[x, y] for x, y in [*cut, *border[1:]]])
+    return out
+
+
+def _golan_to_syria(features: list[dict]) -> None:
+    """Cut the Golan off Israel's outline along GOLAN_LINE and join it to Syria's (module docstring)."""
+    by_code = {_country_code(f.get("properties") or {}): f for f in features}
+    il, sy = by_code.get("IL"), by_code.get("SY")
+    if not il or not sy:
+        return
+    il_polys, sy_polys = (_polygons(f.get("geometry") or {}) for f in (il, sy))
+    for k, poly in enumerate(il_polys):
+        if not _in_ring(*GOLAN, [v for pt in poly[0] for v in pt[:2]]):
+            continue
+        rings = _cut_ring(poly[0], GOLAN_LINE)
+        rings.sort(key=lambda r: _in_ring(*GOLAN, [v for pt in r for v in pt]))  # Israel's part, then the Golan
+        il_polys[k] = [rings[0]] + poly[1:]
+        _give(sy_polys, [rings[1]])
+    _set_polygons(il["geometry"], il_polys)
+    _set_polygons(sy["geometry"], sy_polys)
 
 
 def _gaza_strip(features: list[dict]) -> list[tuple[float, float]]:
@@ -296,8 +342,11 @@ def _clean_ring(pts: list[tuple[float, float]], fixed: frozenset[tuple[float, fl
 def build(src: Path = SRC, out: Path = OUT) -> dict:
     raw = json.loads(src.read_text(encoding="utf-8"))
     _crimea_to_ukraine(raw.get("features", []))
+    _golan_to_syria(raw.get("features", []))
     gaza = _gaza_strip(raw.get("features", []))
-    gaza_border = frozenset(gaza)
+    # Points drawn as they are in every outline that has them. The Golan's line without its end on Jordan's border:
+    # with that corner Jordan's straight western edge would move over the Jordan valley.
+    fixed = frozenset(gaza) | frozenset(GOLAN_LINE[1:])
     by_code: dict[str, dict] = {}
     for feat in raw.get("features", []):
         props = feat.get("properties") or {}
@@ -317,7 +366,7 @@ def build(src: Path = SRC, out: Path = OUT) -> dict:
         for idx, (area, ring) in enumerate(scored):
             if idx > 0 and area < MIN_RING_AREA and ring != gaza:
                 continue
-            flat = _clean_ring(ring, gaza_border)
+            flat = _clean_ring(ring, fixed)
             if flat:
                 kept_rings.append(flat)
         if not kept_rings:

@@ -14,16 +14,17 @@ Run `uv run python -m pipeline serve` from the project root and open
 ## Coverage
 
 CBS's coverage is one publisher's definition, not a neutral border. The edition says so in its description and in the
-Almanac.
+Almanac, and its map marks the West Bank and the Golan with dashed lines.
 
 - CBS includes East Jerusalem and the Golan, where Israel applies its law and which most states do not recognise as
   Israeli territory. The Golan is in the Northern District and East Jerusalem in the Jerusalem District, as CBS counts
   them.
-- In the West Bank CBS counts only the residents of Israeli localities. They are a region of their own, under CBS's
-  name for it, "Judea and Samaria Area".
+- In the West Bank CBS counts only the residents of Israeli localities. They are a region of their own, named for what
+  it holds: "Israeli localities in the West Bank" (`IWB`). CBS's tables call it the "Judea and Samaria Area".
 - Palestinian residents of the West Bank and Gaza are not in the figures. That land is drawn without data, and the
   Almanac says that it is inhabited.
-- The dashed green line is the 1949 armistice line around the West Bank, from OpenStreetMap.
+- The dashed green lines are the 1949 armistice line around the West Bank and the western edge of the Golan, which
+  Israel has held since 1967. Both are from OpenStreetMap, and the map names them.
 - No figure comes from the Palestinian Central Bureau of Statistics: both agencies count East Jerusalem, so mixing them
   would count people twice.
 - Military sites are not mapped.
@@ -55,7 +56,7 @@ and SHA-256.
 | [CBS: Transport Statistics Quarterly](https://www.cbs.gov.il/en/subjects/Pages/Transport-and-Communication.aspx) | 2025 (ports), 2024 (Ben Gurion) | CBS Open License 2.1 | Port cargo, airport passengers |
 | [Shipping and Ports Authority: yearbook](https://www.gov.il/he/departments/shipping_and_ports_authority) | 2025 | Government publication, used with credit | Containers |
 | Reports of the Electricity Authority, Israel Electric Corporation, Noga and the owners of private stations | 2022 to 2026 | Public documents, figures only | Capacity of power stations |
-| [OpenStreetMap, via Geofabrik](https://download.geofabrik.de/asia/israel-and-palestine.html) | 23 December 2026 | ODbL 1.0 | Roads, rail, armistice line, lakes, positions of ports and power stations |
+| [OpenStreetMap, via Geofabrik](https://download.geofabrik.de/asia/israel-and-palestine.html) | 23 December 2026 | ODbL 1.0 | Roads, rail, the two dashed lines, lakes, positions of ports and power stations |
 | [OurAirports](https://ourairports.com/data/) | As retrieved | Public domain | Airports with scheduled flights |
 | [NOAA NCEI: ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) | 15 arc-seconds | Public domain | Elevation, relief, sea depth |
 | [Impact Observatory, Microsoft and Esri: Sentinel-2 land cover](https://livingatlas.arcgis.com/landcover/) | 2025 | CC BY 4.0 | Terrain colours, land shares |
@@ -87,7 +88,7 @@ What the map takes from them is facts, figures only, used with credit.
   them. They come to about 90,000 fewer.
 - **Cities** are all localities of 20,000 or more residents, by one rule for the whole map.
 - **Change** runs from the census of April 2022 to the end of 2025.
-- **Density** is blank in the Judea and Samaria Area, because CBS computes none there.
+- **Density** is blank for the Israeli localities in the West Bank, because CBS computes none there.
 
 Lenses: Population (density), Population change, Under 18, Aged 65+, Median wage, Employment rate, Unemployment.
 
@@ -139,5 +140,5 @@ too, or that text shows in English. The world map with its rankings stays in Eng
 ## Checks
 
 `tests/test_israel_edition.py` checks the published areas of the districts, the coverage, the population and employment
-totals, the wages and jobs of sample cities, port cargo, power stations and the armistice line, and that an unknown
+totals, the wages and jobs of sample cities, port cargo, power stations and the two dashed lines, and that an unknown
 figure is `null` and never 0.

@@ -1,7 +1,7 @@
-"""Map layers of the Israel edition: infrastructure.json, resources.json (power stations) and the 1949 armistice line.
-Called from pipeline/israel.py. Contracts: docs/DATA_CONTRACTS.md.
+"""Map layers of the Israel edition: infrastructure.json, resources.json (power stations) and the lines that mark the
+West Bank and the Golan (world.json `lines`). Called from pipeline/israel.py. Contracts: docs/DATA_CONTRACTS.md.
 
-* Roads, rail and the armistice line: OpenStreetMap, the Geofabrik extract. A hex link needs data at both ends, so
+* Roads, rail and the two marked lines: OpenStreetMap, the Geofabrik extract. A hex link needs data at both ends, so
   roads through the West Bank break between the localities. The gaps stay: the rules in the file explain them.
 * Ports: cargo from CBS's table 18, containers from the ports yearbook, at OpenStreetMap's harbours.
 * Airports: OurAirports' airports with scheduled flights. Only Ben Gurion has an official passenger table.
@@ -128,18 +128,18 @@ class Osm:
             CREATE TABLE feature AS SELECT kind::VARCHAR kind, id, refs, ref_types, lon, lat, tags FROM st_readosm('{OSM.as_posix()}')
             WHERE tags IS NOT NULL AND (tags['highway'] IN ('motorway', 'trunk', 'primary') OR tags['railway'] = 'rail'
                 OR tags['power'] = 'plant' OR tags['industrial'] = 'port'
-                OR tags['name:en'] IN ('1949 Armistice Line', 'Chemicals Terminal / Israel Shipyards'))""")
+                OR tags['name:en'] IN ('1949 Armistice Line', 'Golan Subdistrict', 'Chemicals Terminal / Israel Shipyards'))""")
         self.con.execute(f"""
             CREATE TABLE way AS
-            SELECT 'way' kind, id, refs FROM feature WHERE kind = 'way' UNION ALL
-            SELECT 'relation', r.id, w.refs FROM (SELECT id, unnest(refs) ref, unnest(ref_types)::VARCHAR part
-                                             FROM feature WHERE kind = 'relation') r
+            SELECT 'way' kind, id, id side, tags['border_type'] border, refs FROM feature WHERE kind = 'way' UNION ALL
+            SELECT 'relation', r.id, w.id, w.tags['border_type'], w.refs
+            FROM (SELECT id, unnest(refs) ref, unnest(ref_types)::VARCHAR part FROM feature WHERE kind = 'relation') r
             JOIN st_readosm('{OSM.as_posix()}') w ON w.kind = 'way' AND r.part = 'way' AND w.id = r.ref""")
         self.con.execute(f"""
-            CREATE TABLE point AS SELECT w.kind, w.id, w.k, n.lon, n.lat
-            FROM (SELECT kind, id, unnest(refs) ref, generate_subscripts(refs, 1) k FROM way) w
+            CREATE TABLE point AS SELECT w.kind, w.id, w.side, w.border, w.k, n.lon, n.lat
+            FROM (SELECT kind, id, side, border, unnest(refs) ref, generate_subscripts(refs, 1) k FROM way) w
             JOIN st_readosm('{OSM.as_posix()}') n ON n.kind = 'node' AND n.id = w.ref
-            UNION ALL SELECT 'relation', r.id, 0, n.lon, n.lat  -- a wind farm can be a relation of its turbines
+            UNION ALL SELECT 'relation', r.id, NULL, NULL, 0, n.lon, n.lat  -- a wind farm can be a relation of its turbines
             FROM (SELECT id, unnest(refs) ref, unnest(ref_types)::VARCHAR part FROM feature WHERE kind = 'relation') r
             JOIN st_readosm('{OSM.as_posix()}') n ON n.kind = 'node' AND r.part = 'node' AND n.id = r.ref""")
 
@@ -149,6 +149,13 @@ class Osm:
             SELECT any_value(tags), list(p.lon ORDER BY k), list(p.lat ORDER BY k)
             FROM feature f JOIN point p USING (kind, id) WHERE f.kind = 'way' AND ({where})
             GROUP BY id HAVING count(*) > 1 ORDER BY id""").fetchall()]
+
+    def inner_sides(self, name):
+        """[[(lon, lat)]] of the sides of the area called `name` that are not a country's border or a ceasefire line."""
+        return [list(zip(lon, lat)) for lon, lat in self.con.execute("""
+            SELECT list(p.lon ORDER BY k), list(p.lat ORDER BY k) FROM feature f JOIN point p USING (kind, id)
+            WHERE f.kind = 'relation' AND tags['name:en'] = ? AND p.side IS NOT NULL AND p.border IS NULL
+            GROUP BY p.side ORDER BY p.side""", [name]).fetchall()]
 
     def sites(self, where):
         """[(kind/id, tags, lon, lat)] of the elements that match, at the middle of their extent."""
@@ -168,12 +175,18 @@ def projected(line, xy):
     return shapely.LineString(np.column_stack([px, py]))
 
 
-def armistice_line(osm, xy):
-    """world.json `lines`: the 1949 armistice line around the West Bank, joined and thinned to about 100 m."""
-    merged = shapely.line_merge(shapely.union_all([projected(line, xy) for _, line in osm.lines(
-        "tags['name:en'] = '1949 Armistice Line'")]))
-    return [{"name": "1949 armistice line (Green Line)", "pts": [round(v, 2) for p in part.coords for v in p]}
-            for part in sorted(shapely.get_parts(shapely.simplify(merged, 0.1)), key=lambda g: -g.length)]
+def map_lines(osm, xy):
+    """world.json `lines`: the 1949 armistice line around the West Bank, and the western edge of the Golan, where its
+    sub-district meets the rest of the Northern District. Joined and thinned to about 100 m."""
+    marked = {
+        "1949 armistice line (Green Line)": [line for _, line in osm.lines("tags['name:en'] = '1949 Armistice Line'")],
+        "Golan, held by Israel since 1967": osm.inner_sides("Golan Subdistrict")}
+    out = []
+    for name, lines in marked.items():
+        merged = shapely.line_merge(shapely.union_all([projected(line, xy) for line in lines]))
+        out += [{"name": name, "pts": [round(v, 2) for p in part.coords for v in p]}
+                for part in sorted(shapely.get_parts(shapely.simplify(merged, 0.1)), key=lambda g: -g.length)]
+    return out
 
 
 # ----------------------------------------------------------------------------------------------- infrastructure.json
@@ -193,7 +206,7 @@ class Places:
         district and authority are those of the point, not of its hex (Atarot is in Jerusalem)."""
         x, y = (float(v) for v in self.xy(lon, lat))
         cell, area = self.grid.cell_at(x, y), self.area_at(lon, lat)
-        if cell < 0 or self.world["owner"][cell] == -2 and (area is None or self.world["states"][area[0]]["abbr"] == "JSA"):
+        if cell < 0 or self.world["owner"][cell] == -2 and (area is None or self.world["states"][area[0]]["abbr"] == "IWB"):
             return None
         if self.world["owner"][cell] < 0:
             away = np.hypot(*(self.centres - (x, y)).T)
