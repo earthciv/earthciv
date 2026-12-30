@@ -2169,25 +2169,6 @@
       "github_stars_checked": "2026-12-27"
     },
     {
-      "id": "brasil-hex",
-      "name": "Brasil em Hexágonos",
-      "emblem": "🇧🇷",
-      "status": "live",
-      "scope": "country",
-      "region": "Americas",
-      "countries": ["BR"],
-      "center": [-60.02, -3.12],
-      "languages": ["pt", "en"],
-      "license": "MIT",
-      "repo": "p-manoel/brasil-hex",
-      "author": "p-manoel",
-      "url": "https://p-manoel.github.io/brasil-hex/",
-      "embed": true,
-      "description": "Brazil on hexes 25 km wide, in Portuguese and English: 467 cities and 5,570 municipalities, 79 lenses from income to dengue and 5G, what each city hall spends, stalled public works, how each party votes in Congress, and market forecasts for 2027, from 102 public sources.",
-      "github_stars": 0,
-      "github_stars_checked": "2026-12-27"
-    },
-    {
       "id": "pindorama",
       "name": "Pindorama (Brazil)",
       "emblem": "🇧🇷",
